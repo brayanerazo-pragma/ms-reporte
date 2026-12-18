@@ -1,5 +1,8 @@
 # ms-reporte
 
+El servidor HTTP escucha en `8085` por defecto y se puede cambiar con
+`SERVER_PORT`. Este puerto es independiente del puerto de MongoDB.
+
 La HU-008 expone tres operaciones internas de ingesta, sin autenticación: crear un
 reporte, registrar una inscripción y eliminar el reporte. MongoDB conserva el
 primer reporte por `bootcampId`; una inscripción repetida por `personaId` no
