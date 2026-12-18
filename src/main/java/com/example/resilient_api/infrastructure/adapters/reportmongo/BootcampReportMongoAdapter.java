@@ -8,15 +8,27 @@ import com.example.resilient_api.infrastructure.adapters.reportmongo.entity.Boot
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.ReactiveMongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Repository
 @RequiredArgsConstructor
 public class BootcampReportMongoAdapter implements BootcampReportRepositoryPort {
+
+    private static final Aggregation MOST_ENROLLMENTS = Aggregation.newAggregation(
+            Aggregation.stage("""
+                    { "$setWindowFields": {
+                        "sortBy": { "cantidadInscritos": -1 },
+                        "output": { "posicion": { "$denseRank": {} } }
+                    } }
+                    """),
+            Aggregation.match(Criteria.where("posicion").is(1))
+    );
 
     private final ReactiveMongoTemplate mongoTemplate;
     private final BootcampReportMongoMapper mapper;
@@ -54,6 +66,12 @@ public class BootcampReportMongoAdapter implements BootcampReportRepositoryPort 
     @Override
     public Mono<Void> deleteByBootcampId(String bootcampId) {
         return mongoTemplate.remove(bootcampQuery(bootcampId), BootcampReportDocument.class).then();
+    }
+
+    @Override
+    public Flux<BootcampReport> findWithMostEnrollments() {
+        return mongoTemplate.aggregate(MOST_ENROLLMENTS, BootcampReportDocument.class, BootcampReportDocument.class)
+                .map(mapper::toDomain);
     }
 
     private static Query bootcampQuery(String bootcampId) {

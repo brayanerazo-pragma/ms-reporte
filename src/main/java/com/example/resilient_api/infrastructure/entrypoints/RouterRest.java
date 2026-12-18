@@ -13,6 +13,7 @@ public class RouterRest {
     public static final String BOOTCAMPS = "/reportes/bootcamps";
     public static final String BOOTCAMP = BOOTCAMPS + "/{bootcampId}";
     public static final String ENROLLMENTS = BOOTCAMP + "/inscripciones";
+    public static final String MOST_ENROLLMENTS = BOOTCAMPS + "/mayor-inscripcion";
 
     @Bean
     public RouterFunction<ServerResponse> routerFunction(BootcampReportHandler handler) {
@@ -20,6 +21,7 @@ public class RouterRest {
                 .POST(BOOTCAMPS, handler::registerBootcamp)
                 .POST(ENROLLMENTS, handler::registerEnrollment)
                 .DELETE(BOOTCAMP, handler::deleteBootcamp)
+                .GET(MOST_ENROLLMENTS, handler::findWithMostEnrollments)
                 .build();
     }
 }

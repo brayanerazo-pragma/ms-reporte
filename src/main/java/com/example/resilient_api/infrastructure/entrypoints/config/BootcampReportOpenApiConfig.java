@@ -1,12 +1,14 @@
 package com.example.resilient_api.infrastructure.entrypoints.config;
 
 import com.example.resilient_api.infrastructure.entrypoints.report.dto.BootcampReportRequest;
+import com.example.resilient_api.infrastructure.entrypoints.report.dto.BootcampReportResponse;
 import com.example.resilient_api.infrastructure.entrypoints.report.dto.EnrollmentRequest;
 import com.example.resilient_api.infrastructure.entrypoints.report.dto.ReportErrorResponse;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
@@ -24,6 +26,9 @@ import java.util.List;
 import static com.example.resilient_api.infrastructure.entrypoints.RouterRest.BOOTCAMP;
 import static com.example.resilient_api.infrastructure.entrypoints.RouterRest.BOOTCAMPS;
 import static com.example.resilient_api.infrastructure.entrypoints.RouterRest.ENROLLMENTS;
+import static com.example.resilient_api.infrastructure.entrypoints.RouterRest.MOST_ENROLLMENTS;
+import static com.example.resilient_api.infrastructure.entrypoints.util.Constants.ADMIN_ROLE;
+import static com.example.resilient_api.infrastructure.entrypoints.util.Constants.ROLE_HEADER;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 @Configuration
@@ -34,12 +39,14 @@ public class BootcampReportOpenApiConfig {
             if (api.getComponents() == null) {
                 api.setComponents(new Components());
             }
-            List.of(BootcampReportRequest.class, EnrollmentRequest.class, ReportErrorResponse.class)
-                    .forEach(type -> ModelConverters.getInstance().read(type)
+            List.of(BootcampReportRequest.class, EnrollmentRequest.class, ReportErrorResponse.class,
+                            BootcampReportResponse.class)
+                    .forEach(type -> ModelConverters.getInstance().readAll(type)
                             .forEach(api.getComponents()::addSchemas));
             api.path(BOOTCAMPS, new PathItem().post(registerBootcamp()));
             api.path(ENROLLMENTS, new PathItem().post(registerEnrollment()));
             api.path(BOOTCAMP, new PathItem().delete(deleteBootcamp()));
+            api.path(MOST_ENROLLMENTS, new PathItem().get(findWithMostEnrollments()));
         };
     }
 
@@ -64,6 +71,23 @@ public class BootcampReportOpenApiConfig {
                 "Repetir la eliminación también devuelve éxito.")
                 .addParametersItem(bootcampId())
                 .responses(result("204", "Reporte eliminado o ya inexistente."));
+    }
+
+    private static Operation findWithMostEnrollments() {
+        var reports = new ArraySchema().items(reference(BootcampReportResponse.class));
+        reports.setMinItems(1);
+
+        return operation("findBootcampReportsWithMostEnrollments", "Consultar los bootcamps con más inscripciones",
+                "Retorna todos los bootcamps empatados en el máximo, a partir de sus reportes en MongoDB.")
+                .addParametersItem(new Parameter().name(ROLE_HEADER).in("header").required(true)
+                        .description("Debe enviarse una vez con el valor exacto ADMIN. No autentica al consumidor.")
+                        .schema(new StringSchema()._enum(List.of(ADMIN_ROLE))))
+                .responses(new ApiResponses()
+                        .addApiResponse("200", new ApiResponse().description("Reportes con mayor inscripción.")
+                                .content(json(reports)))
+                        .addApiResponse("403", error("Falta la cabecera X-Role: ADMIN o su valor no es válido."))
+                        .addApiResponse("404", error("No hay reportes de bootcamps registrados."))
+                        .addApiResponse("500", error("Error interno de persistencia.")));
     }
 
     private static Operation operation(String id, String summary, String description) {
@@ -96,7 +120,14 @@ public class BootcampReportOpenApiConfig {
     }
 
     private static Content json(Class<?> type) {
-        return new Content().addMediaType(APPLICATION_JSON_VALUE,
-                new MediaType().schema(new Schema<>().$ref("#/components/schemas/" + type.getSimpleName())));
+        return json(reference(type));
+    }
+
+    private static Content json(Schema<?> schema) {
+        return new Content().addMediaType(APPLICATION_JSON_VALUE, new MediaType().schema(schema));
+    }
+
+    private static Schema<?> reference(Class<?> type) {
+        return new Schema<>().$ref("#/components/schemas/" + type.getSimpleName());
     }
 }

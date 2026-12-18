@@ -16,7 +16,8 @@ class ErrorResponseTranslator {
         if (exception instanceof BusinessException businessException) {
             TechnicalMessage message = businessException.getTechnicalMessage();
             HttpStatus status = switch (message) {
-                case BOOTCAMP_REPORT_NOT_FOUND, RESOURCE_NOT_FOUND -> HttpStatus.NOT_FOUND;
+                case BOOTCAMP_REPORT_NOT_FOUND, NO_BOOTCAMP_REPORTS, RESOURCE_NOT_FOUND -> HttpStatus.NOT_FOUND;
+                case REPORT_ACCESS_FORBIDDEN -> HttpStatus.FORBIDDEN;
                 default -> HttpStatus.BAD_REQUEST;
             };
             return new ErrorResponse(status, message);

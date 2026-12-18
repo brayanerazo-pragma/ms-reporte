@@ -19,4 +19,12 @@ public interface BootcampReportMongoMapper {
     BootcampReportDocument.Technology toTechnology(BootcampReport.Technology technology);
 
     BootcampReportDocument.EnrolledPerson toPerson(BootcampReport.EnrolledPerson person);
+
+    BootcampReport toDomain(BootcampReportDocument document);
+
+    BootcampReport.Capacity toDomain(BootcampReportDocument.Capacity capacity);
+
+    BootcampReport.Technology toDomain(BootcampReportDocument.Technology technology);
+
+    BootcampReport.EnrolledPerson toDomain(BootcampReportDocument.EnrolledPerson person);
 }
